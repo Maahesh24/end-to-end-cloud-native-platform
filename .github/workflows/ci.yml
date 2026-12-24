@@ -1,0 +1,24 @@
+name: CI
+
+# Build + smoke test only. This workflow never pushes an image
+# and never deploys anything (GitOps learning project).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t cloud-native-platform:ci .
+      - name: Smoke test /health
+        run: |
+          docker run -d --name app -p 8000:8000 cloud-native-platform:ci
+          for i in $(seq 1 15); do curl -fs http://127.0.0.1:8000/health && exit 0; sleep 2; done
+          docker logs app; exit 1
